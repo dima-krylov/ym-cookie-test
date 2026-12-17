@@ -153,6 +153,49 @@
       font-size: 14px;
     }
     .buy-btn:hover { background: #374151; }
+    .docs {
+      margin-top: 48px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 28px 32px 32px;
+    }
+    .docs h2 { font-size: 22px; margin-bottom: 6px; }
+    .docs .lead { color: #4b5563; margin-bottom: 20px; }
+    .docs h3 { font-size: 16px; margin: 20px 0 8px; }
+    .docs p, .docs li { font-size: 15px; color: #374151; }
+    .docs ul, .docs ol { padding-left: 20px; }
+    .docs li + li { margin-top: 6px; }
+    .docs code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      background: #f3f4f6;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .docs pre {
+      background: #111827;
+      color: #e5e7eb;
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      margin-top: 8px;
+    }
+    .docs table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .docs th, .docs td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: top;
+    }
+    .docs th { color: #6b7280; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -166,6 +209,7 @@
     <div class="debug-values">
       <span>is_new_user: <strong id="val-is-new" class="badge">—</strong></span>
       <span>_ym_d: <strong id="val-ym-d" class="badge">—</strong></span>
+      <span>datetime: <strong id="val-ym-dt" class="badge">—</strong></span>
     </div>
     <div>
       <button class="debug-btn" onclick="resetCookies()">Сбросить cookies и обновить</button>
@@ -224,6 +268,66 @@
         <button class="buy-btn" onclick="alert('Товар добавлен в корзину')">В корзину</button>
       </article>
     </section>
+
+    <section class="docs">
+      <h2>Как работает определение нового пользователя</h2>
+      <p class="lead">Скрипт в <code>&lt;head&gt;</code> выполняется до загрузки Яндекс Метрики и один раз за сессию вкладки записывает cookie <code>is_new_user</code>.</p>
+
+      <h3>Порядок на странице</h3>
+      <ol>
+        <li>Синхронный скрипт читает cookie <code>_ym_d</code> и решает, новый это визит или повторный.</li>
+        <li>Только после этого подключается счётчик Метрики. Он сам создаёт <code>_ym_d</code>, если cookie ещё не было.</li>
+      </ol>
+      <p>Скрипт нельзя ставить с <code>async</code> или <code>defer</code> и нельзя переносить ниже счётчика. Иначе <code>_ym_d</code> уже будет записана, и все посетители получат <code>False</code>.</p>
+
+      <h3>Правило флага</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>На момент запуска скрипта</th>
+            <th>Что записывается</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cookie <code>_ym_d</code> нет</td>
+            <td><code>is_new_user=True</code> — первый визит, Метрика ещё не отмечала браузер</td>
+          </tr>
+          <tr>
+            <td>Cookie <code>_ym_d</code> есть</td>
+            <td><code>is_new_user=False</code> — браузер уже был на сайте</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top: 10px;"><code>_ym_d</code> — unix time в секундах первого визита, который ставит Метрика. В шапке рядом с числом показано то же значение в локальном времени браузера.</p>
+
+      <h3>Почему флаг считается один раз за сессию вкладки</h3>
+      <p>На первом визите Метрика успевает записать <code>_ym_d</code> сразу после нашего скрипта. Если пересчитать флаг на следующей странице той же вкладки, <code>_ym_d</code> уже будет на месте и <code>is_new_user</code> станет <code>False</code> внутри того же визита.</p>
+      <p>Поэтому после первого расчёта в <code>sessionStorage</code> кладётся маркер <code>is_new_checked</code>. Пока вкладка открыта, повторные загрузки страницы флаг не трогают. Новая вкладка или перезапуск браузера очищают <code>sessionStorage</code>, скрипт смотрит на <code>_ym_d</code> заново и для вернувшегося пользователя пишет <code>False</code>.</p>
+      <pre>(function () {
+  if (sessionStorage.getItem('is_new_checked')) return;
+  sessionStorage.setItem('is_new_checked', '1');
+
+  var hasYmCookie = /(^|;\s*)_ym_d=/.test(document.cookie);
+  document.cookie = 'is_new_user=' + (hasYmCookie ? 'False' : 'True') +
+                    '; path=/; max-age=31536000; SameSite=Lax';
+})();</pre>
+
+      <h3>Как проверить</h3>
+      <ol>
+        <li>Кнопка «Сбросить cookies и обновить» удаляет <code>is_new_user</code>, <code>_ym_d</code> и маркер сессии. После перезагрузки должен быть <code>True</code>, а <code>_ym_d</code> появится через секунду.</li>
+        <li>Обновите страницу в той же вкладке (<code>F5</code>). Флаг остаётся <code>True</code>.</li>
+        <li>Откройте сайт в новой вкладке или после перезапуска браузера. <code>_ym_d</code> уже есть, поэтому флаг станет <code>False</code>.</li>
+      </ol>
+
+      <h3>Ограничения</h3>
+      <ul>
+        <li>Cookie — строки. На сервере и в JS значения читаются как <code>"True"</code> и <code>"False"</code>.</li>
+        <li>Если Метрика заблокирована или cookie запрещены, <code>_ym_d</code> не появится, и визит останется <code>True</code>.</li>
+        <li>На протоколе <code>file://</code> Chrome не сохраняет cookie. Страница должна открываться по <code>http</code> или <code>https</code>.</li>
+        <li><code>localStorage</code> и <code>sessionStorage</code> не уходят на сервер. Флаг для бэкенда лежит именно в cookie <code>is_new_user</code>.</li>
+      </ul>
+    </section>
   </main>
 
   <script>
@@ -236,6 +340,16 @@
       return match ? decodeURIComponent(match[1]) : null;
     }
 
+    function formatUnix(ts) {
+      var n = Number(ts);
+      if (!isFinite(n) || n <= 0) return null;
+      var d = new Date(n * 1000);
+      if (isNaN(d.getTime())) return null;
+      var pad = function (x) { return String(x).padStart(2, '0'); };
+      return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() +
+             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+
     function renderDebug() {
       var isNew = getCookie('is_new_user');
       var ymD = getCookie('_ym_d');
@@ -246,6 +360,9 @@
 
       var elYm = document.getElementById('val-ym-d');
       elYm.textContent = ymD || 'ещё нет';
+
+      var elDt = document.getElementById('val-ym-dt');
+      elDt.textContent = formatUnix(ymD) || 'ещё нет';
     }
 
     function resetCookies() {
