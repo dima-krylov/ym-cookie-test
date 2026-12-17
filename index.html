@@ -44,6 +44,14 @@
       })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=115166182', 'ym');
 
       ym(115166182, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+
+      // Проброс категории A/B-теста в параметры визита Яндекс Метрики
+      (function () {
+          var match = document.cookie.match(/(?:^|;\s*)ab_test_category=([^;]*)/);
+          if (match && match[1]) {
+              ym(115166182, 'params', { ab_test_category: decodeURIComponent(match[1]) });
+          }
+      })();
   </script>
   <!-- /Yandex.Metrika counter -->
 
@@ -355,6 +363,7 @@
         <li>Если на нечётную (<code>abId % 2 !== 0</code>), записывается <code>new_design</code>.</li>
       </ol>
       <p>Обе cookie сохраняются на 1 год и не перезаписываются при повторных визитах (когда <code>is_new_user</code> станет <code>False</code>), поэтому пользователь остаётся в своей группе A/B-теста.</p>
+      <p style="margin-top: 8px;">После инициализации счётчика значение <code>ab_test_category</code> автоматически передаётся в параметры визита Метрики через <code>ym(115166182, 'params', { ab_test_category: ... })</code>. Очередь <code>ym</code> буферизует вызов до полной загрузки <code>tag.js</code>, поэтому параметр уйдёт корректно. В интерфейсе Метрики его можно смотреть в разделе <strong>Отчёты → Параметры визитов</strong> и использовать для сегментации.</p>
 
       <h3>Ограничения</h3>
       <ul>
