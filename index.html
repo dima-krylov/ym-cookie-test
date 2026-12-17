@@ -19,6 +19,17 @@
 
       document.cookie = 'is_new_user=' + (isNew ? 'True' : 'False') +
                         '; path=/; max-age=' + maxAge + '; SameSite=Lax';
+
+      // A/B-тест: назначаем категорию только новому пользователю, если её ещё нет
+      if (isNew && !/(^|;\s*)ab_test_category=/.test(document.cookie)) {
+        var abId = Math.floor(100000 + Math.random() * 900000);
+        var abCategory = (abId % 2 === 0) ? 'old_design' : 'new_design';
+
+        document.cookie = 'ab_test_id=' + abId +
+                          '; path=/; max-age=' + maxAge + '; SameSite=Lax';
+        document.cookie = 'ab_test_category=' + abCategory +
+                          '; path=/; max-age=' + maxAge + '; SameSite=Lax';
+      }
     })();
   </script>
 
@@ -47,13 +58,18 @@
     .debug-bar {
       background: #111827;
       color: #e5e7eb;
-      padding: 12px 24px;
+      padding: 16px 24px;
       font-size: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
+    }
+    .debug-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .debug-values {
       display: flex;
@@ -206,11 +222,17 @@
   </div>
 
   <div class="debug-bar">
-    <div class="debug-values">
-      <span>is_new_user: <strong id="val-is-new" class="badge">—</strong></span>
-      <span>_ym_d: <strong id="val-ym-d" class="badge">—</strong></span>
-      <span>first_visit_datetime: <strong id="val-ym-dt" class="badge">—</strong></span>
-      <span>_ym_uid: <strong id="val-ym-uid" class="badge">—</strong></span>
+    <div class="debug-rows">
+      <div class="debug-values">
+        <span>is_new_user: <strong id="val-is-new" class="badge">—</strong></span>
+        <span>_ym_d: <strong id="val-ym-d" class="badge">—</strong></span>
+        <span>first_visit_datetime: <strong id="val-ym-dt" class="badge">—</strong></span>
+        <span>_ym_uid: <strong id="val-ym-uid" class="badge">—</strong></span>
+      </div>
+      <div class="debug-values">
+        <span>ab_test_id: <strong id="val-ab-id" class="badge">—</strong></span>
+        <span>ab_test_category: <strong id="val-ab-cat" class="badge">—</strong></span>
+      </div>
     </div>
     <div>
       <button class="debug-btn" onclick="resetCookies()">Сбросить cookies и обновить</button>
@@ -325,6 +347,15 @@
         <li>Откройте сайт в новой вкладке или после перезапуска браузера. <code>_ym_d</code> уже есть, поэтому флаг станет <code>False</code>.</li>
       </ol>
 
+      <h3>A/B-тест: <code>ab_test_category</code> и <code>ab_test_id</code></h3>
+      <p>Если на первом визите <code>is_new_user === "True"</code> и cookie <code>ab_test_category</code> ещё не задана, скрипт распределяет пользователя в одну из двух групп:</p>
+      <ol>
+        <li>Генерируется случайное шестизначное число и сохраняется в cookie <code>ab_test_id</code> (для наглядности и проверки чётности).</li>
+        <li>Если <code>ab_test_id</code> заканчивается на чётную цифру (<code>abId % 2 === 0</code>), в cookie <code>ab_test_category</code> записывается <code>old_design</code>.</li>
+        <li>Если на нечётную (<code>abId % 2 !== 0</code>), записывается <code>new_design</code>.</li>
+      </ol>
+      <p>Обе cookie сохраняются на 1 год и не перезаписываются при повторных визитах (когда <code>is_new_user</code> станет <code>False</code>), поэтому пользователь остаётся в своей группе A/B-теста.</p>
+
       <h3>Ограничения</h3>
       <ul>
         <li>Cookie — строки. На сервере и в JS значения читаются как <code>"True"</code> и <code>"False"</code>.</li>
@@ -371,12 +402,22 @@
 
       var elUid = document.getElementById('val-ym-uid');
       elUid.textContent = getCookie('_ym_uid') || 'ещё нет';
+
+      var elAbId = document.getElementById('val-ab-id');
+      elAbId.textContent = getCookie('ab_test_id') || 'не задано';
+
+      var abCat = getCookie('ab_test_category');
+      var elAbCat = document.getElementById('val-ab-cat');
+      elAbCat.textContent = abCat || 'не задано';
+      elAbCat.className = 'badge' + (abCat === 'new_design' ? ' true' : abCat === 'old_design' ? ' false' : '');
     }
 
     function resetCookies() {
       document.cookie = 'is_new_user=; path=/; max-age=0';
       document.cookie = '_ym_d=; path=/; max-age=0';
       document.cookie = '_ym_uid=; path=/; max-age=0';
+      document.cookie = 'ab_test_id=; path=/; max-age=0';
+      document.cookie = 'ab_test_category=; path=/; max-age=0';
       sessionStorage.removeItem('is_new_checked');
       location.reload();
     }
