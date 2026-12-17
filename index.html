@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>МифШоп — Тестовый интернет-магазин</title>
+
+  <!-- 1. Проверка _ym_d и запись is_new_user ДО загрузки Яндекс Метрики -->
+  <script>
+    (function () {
+      if (/(^|;\s*)is_new_user=/.test(document.cookie)) return;
+
+      var hasYmCookie = /(^|;\s*)_ym_d=/.test(document.cookie);
+      var isNew = !hasYmCookie;
+      var maxAge = 60 * 60 * 24 * 365; // 1 год
+
+      document.cookie = 'is_new_user=' + (isNew ? 'True' : 'False') +
+                        '; path=/; max-age=' + maxAge + '; SameSite=Lax';
+    })();
+  </script>
+
+  <!-- 2. Счётчик Яндекс Метрики -->
+  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript">
+      (function(m,e,t,r,i,k,a){
+          m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+          m[i].l=1*new Date();
+          for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+          k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+      })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=115166182', 'ym');
+
+      ym(115166182, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+  </script>
+  <!-- /Yandex.Metrika counter -->
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f6f7f9;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+    .debug-bar {
+      background: #111827;
+      color: #e5e7eb;
+      padding: 12px 24px;
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .debug-values {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #374151;
+      color: #93c5fd;
+    }
+    .badge.true { background: #065f46; color: #a7f3d0; }
+    .badge.false { background: #7f1d1d; color: #fecaca; }
+    .debug-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .debug-btn:hover { background: #1d4ed8; }
+    .warning {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 10px 24px;
+      font-size: 14px;
+      display: none;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo { font-size: 22px; font-weight: 700; color: #111827; }
+    nav a {
+      margin-left: 20px;
+      text-decoration: none;
+      color: #4b5563;
+      font-size: 15px;
+    }
+    nav a:hover { color: #111827; }
+    main {
+      max-width: 1040px;
+      margin: 32px auto;
+      padding: 0 24px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      padding: 40px 32px;
+      border-radius: 14px;
+      margin-bottom: 32px;
+    }
+    .hero h1 { font-size: 30px; margin-bottom: 8px; }
+    .hero p { opacity: 0.9; font-size: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-img {
+      height: 120px;
+      background: #f3f4f6;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      margin-bottom: 14px;
+    }
+    .card h3 { font-size: 16px; margin-bottom: 6px; }
+    .price { font-weight: 700; font-size: 18px; color: #111827; margin-bottom: 12px; }
+    .buy-btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .buy-btn:hover { background: #374151; }
+  </style>
+</head>
+<body>
+  <noscript><div><img src="https://mc.yandex.ru/watch/115166182" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+
+  <div id="file-warning" class="warning">
+    Страница открыта через <code>file://</code> — в этом режиме Chrome не сохраняет cookies. Запустите через локальный сервер (например, <code>http://localhost:8000</code>).
+  </div>
+
+  <div class="debug-bar">
+    <div class="debug-values">
+      <span>is_new_user: <strong id="val-is-new" class="badge">—</strong></span>
+      <span>_ym_d: <strong id="val-ym-d" class="badge">—</strong></span>
+    </div>
+    <div>
+      <button class="debug-btn" onclick="resetCookies()">Сбросить cookies и обновить</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="logo">МифШоп</div>
+    <nav>
+      <a href="#catalog">Каталог</a>
+      <a href="#delivery">Доставка</a>
+      <a href="#contacts">Контакты</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Добро пожаловать в МифШоп</h1>
+      <p>Тестовая витрина для проверки cookie <code>is_new_user</code> и счётчика Яндекс Метрики.</p>
+    </section>
+
+    <section id="catalog" class="grid">
+      <article class="card">
+        <div>
+          <div class="card-img">🎧</div>
+          <h3>Беспроводные наушники</h3>
+          <div class="price">4 990 ₽</div>
+        </div>
+        <button class="buy-btn" onclick="alert('Товар добавлен в корзину')">В корзину</button>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-img">⌨️</div>
+          <h3>Механическая клавиатура</h3>
+          <div class="price">7 490 ₽</div>
+        </div>
+        <button class="buy-btn" onclick="alert('Товар добавлен в корзину')">В корзину</button>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-img">☕</div>
+          <h3>Термокружка 450 мл</h3>
+          <div class="price">1 890 ₽</div>
+        </div>
+        <button class="buy-btn" onclick="alert('Товар добавлен в корзину')">В корзину</button>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-img">🎒</div>
+          <h3>Городской рюкзак</h3>
+          <div class="price">5 200 ₽</div>
+        </div>
+        <button class="buy-btn" onclick="alert('Товар добавлен в корзину')">В корзину</button>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-warning').style.display = 'block';
+    }
+
+    function getCookie(name) {
+      var match = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+      return match ? decodeURIComponent(match[1]) : null;
+    }
+
+    function renderDebug() {
+      var isNew = getCookie('is_new_user');
+      var ymD = getCookie('_ym_d');
+
+      var elNew = document.getElementById('val-is-new');
+      elNew.textContent = isNew || 'не задано';
+      elNew.className = 'badge' + (isNew === 'True' ? ' true' : isNew === 'False' ? ' false' : '');
+
+      var elYm = document.getElementById('val-ym-d');
+      elYm.textContent = ymD || 'ещё нет';
+    }
+
+    function resetCookies() {
+      document.cookie = 'is_new_user=; path=/; max-age=0';
+      document.cookie = '_ym_d=; path=/; max-age=0';
+      location.reload();
+    }
+
+    renderDebug();
+    // Обновляем панель пару раз, чтобы увидеть момент появления _ym_d после загрузки Метрики
+    setInterval(renderDebug, 1000);
+  </script>
+</body>
+</html>
