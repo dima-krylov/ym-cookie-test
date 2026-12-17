@@ -350,7 +350,7 @@
 
       <h3>Как проверить</h3>
       <ol>
-        <li>Кнопка «Сбросить cookies и обновить» удаляет <code>is_new_user</code>, <code>_ym_d</code>, <code>_ym_uid</code> и маркер сессии. После перезагрузки должен быть <code>True</code>, а <code>_ym_d</code> и <code>_ym_uid</code> появятся через секунду.</li>
+        <li>Кнопка «Сбросить cookies и обновить» удаляет все cookie теста и Метрики: <code>is_new_user</code>, <code>_ym_d</code>, <code>_ym_uid</code>, <code>_ym_isad</code>, <code>ab_test_id</code>, <code>ab_test_category</code>. Также очищаются ключи <code>localStorage</code>, начинающиеся на <code>_ym</code>, и маркер сессии <code>is_new_checked</code>. Удаление выполняется по всем вариантам домена (без <code>domain</code>, с текущим хостом и с родительскими доменами), потому что Метрика может ставить cookie с другими атрибутами. После перезагрузки должен быть <code>True</code>, а <code>_ym_d</code> и <code>_ym_uid</code> появятся через секунду.</li>
         <li>Обновите страницу в той же вкладке (<code>F5</code>). Флаг остаётся <code>True</code>.</li>
         <li>Откройте сайт в новой вкладке или после перезапуска браузера. <code>_ym_d</code> уже есть, поэтому флаг станет <code>False</code>.</li>
       </ol>
