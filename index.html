@@ -210,6 +210,7 @@
       <span>is_new_user: <strong id="val-is-new" class="badge">—</strong></span>
       <span>_ym_d: <strong id="val-ym-d" class="badge">—</strong></span>
       <span>datetime: <strong id="val-ym-dt" class="badge">—</strong></span>
+      <span>_ym_uid: <strong id="val-ym-uid" class="badge">—</strong></span>
     </div>
     <div>
       <button class="debug-btn" onclick="resetCookies()">Сбросить cookies и обновить</button>
@@ -301,6 +302,10 @@
       </table>
       <p style="margin-top: 10px;"><code>_ym_d</code> — unix time в секундах первого визита, который ставит Метрика. В шапке рядом с числом показано то же значение в локальном времени браузера.</p>
 
+      <h3>Что такое <code>_ym_uid</code></h3>
+      <p>Это уникальный идентификатор браузера (ClientID), который Метрика создаёт при первом визите вместе с <code>_ym_d</code>. Длинное число, одно и то же при повторных заходах, пока пользователь не удалит cookie. По нему Метрика склеивает визиты одного браузера в отчётах.</p>
+      <p>На флаг <code>is_new_user</code> это значение не влияет: скрипт смотрит только на наличие <code>_ym_d</code>. В шапке <code>_ym_uid</code> показан для сверки. Он появляется через секунду после загрузки счётчика и не меняется между визитами. Кнопка сброса удаляет и его, чтобы следующий заход выглядел как первый.</p>
+
       <h3>Почему флаг считается один раз за сессию вкладки</h3>
       <p>На первом визите Метрика успевает записать <code>_ym_d</code> сразу после нашего скрипта. Если пересчитать флаг на следующей странице той же вкладки, <code>_ym_d</code> уже будет на месте и <code>is_new_user</code> станет <code>False</code> внутри того же визита.</p>
       <p>Поэтому после первого расчёта в <code>sessionStorage</code> кладётся маркер <code>is_new_checked</code>. Пока вкладка открыта, повторные загрузки страницы флаг не трогают. Новая вкладка или перезапуск браузера очищают <code>sessionStorage</code>, скрипт смотрит на <code>_ym_d</code> заново и для вернувшегося пользователя пишет <code>False</code>.</p>
@@ -315,7 +320,7 @@
 
       <h3>Как проверить</h3>
       <ol>
-        <li>Кнопка «Сбросить cookies и обновить» удаляет <code>is_new_user</code>, <code>_ym_d</code> и маркер сессии. После перезагрузки должен быть <code>True</code>, а <code>_ym_d</code> появится через секунду.</li>
+        <li>Кнопка «Сбросить cookies и обновить» удаляет <code>is_new_user</code>, <code>_ym_d</code>, <code>_ym_uid</code> и маркер сессии. После перезагрузки должен быть <code>True</code>, а <code>_ym_d</code> и <code>_ym_uid</code> появятся через секунду.</li>
         <li>Обновите страницу в той же вкладке (<code>F5</code>). Флаг остаётся <code>True</code>.</li>
         <li>Откройте сайт в новой вкладке или после перезапуска браузера. <code>_ym_d</code> уже есть, поэтому флаг станет <code>False</code>.</li>
       </ol>
@@ -363,11 +368,15 @@
 
       var elDt = document.getElementById('val-ym-dt');
       elDt.textContent = formatUnix(ymD) || 'ещё нет';
+
+      var elUid = document.getElementById('val-ym-uid');
+      elUid.textContent = getCookie('_ym_uid') || 'ещё нет';
     }
 
     function resetCookies() {
       document.cookie = 'is_new_user=; path=/; max-age=0';
       document.cookie = '_ym_d=; path=/; max-age=0';
+      document.cookie = '_ym_uid=; path=/; max-age=0';
       sessionStorage.removeItem('is_new_checked');
       location.reload();
     }
