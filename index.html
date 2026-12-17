@@ -8,7 +8,10 @@
   <!-- 1. Проверка _ym_d и запись is_new_user ДО загрузки Яндекс Метрики -->
   <script>
     (function () {
-      if (/(^|;\s*)is_new_user=/.test(document.cookie)) return;
+      // Пересчитываем флаг один раз за сессию вкладки.
+      // Переходы внутри той же сессии его не меняют.
+      if (sessionStorage.getItem('is_new_checked')) return;
+      sessionStorage.setItem('is_new_checked', '1');
 
       var hasYmCookie = /(^|;\s*)_ym_d=/.test(document.cookie);
       var isNew = !hasYmCookie;
@@ -248,6 +251,7 @@
     function resetCookies() {
       document.cookie = 'is_new_user=; path=/; max-age=0';
       document.cookie = '_ym_d=; path=/; max-age=0';
+      sessionStorage.removeItem('is_new_checked');
       location.reload();
     }
 
